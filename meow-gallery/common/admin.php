@@ -248,7 +248,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
       // question the plugin could have answered: the most common one by far is a
       // licence whose activation slot is held by another site, which reads as
       // "my licence is broken" and gets reported as a billing problem.
-      $issueLabel = __( 'License Issue', $this->domain );
+      $issueLabel = __( 'License Issue', 'meow-gallery' );
       if ( $isIssue ) {
         $license = get_option( $this->prefix . '_license', '' );
         $issue   = is_array( $license ) && !empty( $license['issue'] ) ? $license['issue'] : null;
@@ -257,22 +257,22 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
         // wrong label is worse than the generic one.
         $labels  = [
           // `error` codes, from a failed activation.
-          'no_activations_left'           => __( 'License in use on another site', $this->domain ),
-          'expired'                       => __( 'License expired', $this->domain ),
-          'disabled'                      => __( 'License revoked', $this->domain ),
-          'missing'                       => __( 'License key not recognized', $this->domain ),
-          'key_mismatch'                  => __( 'License key not recognized', $this->domain ),
-          'item_name_mismatch'            => __( 'License is for another plugin', $this->domain ),
-          'invalid_item_id'               => __( 'License is for another plugin', $this->domain ),
-          'missing_item_id'               => __( 'License is for another plugin', $this->domain ),
-          'bundle_activation_not_allowed' => __( 'This license cannot be activated directly', $this->domain ),
+          'no_activations_left'           => __( 'License in use on another site', 'meow-gallery' ),
+          'expired'                       => __( 'License expired', 'meow-gallery' ),
+          'disabled'                      => __( 'License revoked', 'meow-gallery' ),
+          'missing'                       => __( 'License key not recognized', 'meow-gallery' ),
+          'key_mismatch'                  => __( 'License key not recognized', 'meow-gallery' ),
+          'item_name_mismatch'            => __( 'License is for another plugin', 'meow-gallery' ),
+          'invalid_item_id'               => __( 'License is for another plugin', 'meow-gallery' ),
+          'missing_item_id'               => __( 'License is for another plugin', 'meow-gallery' ),
+          'bundle_activation_not_allowed' => __( 'This license cannot be activated directly', 'meow-gallery' ),
           // `license` statuses, when the key is known but not valid here.
-          'site_inactive'                 => __( 'License not activated on this site', $this->domain ),
-          'inactive'                      => __( 'License not activated on this site', $this->domain ),
+          'site_inactive'                 => __( 'License not activated on this site', 'meow-gallery' ),
+          'inactive'                      => __( 'License not activated on this site', 'meow-gallery' ),
           // Genuinely no answer from the store. NOT invalid_response, which means the
           // store replied and we could not make sense of it: blaming the connection
           // there would send people chasing a firewall that is working fine.
-          'no_response'                   => __( 'License server unreachable', $this->domain ),
+          'no_response'                   => __( 'License server unreachable', 'meow-gallery' ),
         ];
         if ( $issue !== null && isset( $labels[ $issue ] ) ) {
           $issueLabel = $labels[ $issue ];
@@ -288,7 +288,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
                 '<a href="#" class="meowapps-network-license-link" data-prefix="%s" data-plugin="%s" style="color: #d63638;">%s</a>',
                 esc_attr( $this->prefix ),
                 esc_attr( $this->nice_name_from_file( $this->mainfile ) ),
-                __( 'Register License', $this->domain )
+                __( 'Register License', 'meow-gallery' )
               ),
             ];
             // Track this plugin for the modal
@@ -302,13 +302,13 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
           elseif ( $this->isPro && $this->is_registered() ) {
             // Pro plugin is registered
             $new_links = [
-              'license' => '<span style="color: #a75bd6;">' . __( 'Pro Version', $this->domain ) . '</span>',
+              'license' => '<span style="color: #a75bd6;">' . __( 'Pro Version', 'meow-gallery' ) . '</span>',
             ];
           }
           else {
             // Free plugin
             $new_links = [
-              'license' => '<span>' . sprintf( __( '<a target="_blank" href="%s">Get the <u>Pro Version</u></a>', $this->domain ), esc_url( $this->pro_url( 'plugins-list' ) ) ) . '</span>',
+              'license' => '<span>' . sprintf( __( '<a target="_blank" href="%s">Get the <u>Pro Version</u></a>', 'meow-gallery' ), esc_url( $this->pro_url( 'plugins-list' ) ) ) . '</span>',
             ];
           }
         }
@@ -316,12 +316,12 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
           // Regular admin - show settings and license status
           $new_links = [
             'settings' =>
-            sprintf( __( '<a href="admin.php?page=%s_settings">Settings</a>', $this->domain ), $this->prefix ),
+            sprintf( __( '<a href="admin.php?page=%s_settings">Settings</a>', 'meow-gallery' ), $this->prefix ),
             'license' =>
             $this->is_registered() ?
-              ( '<span style="color: #a75bd6;">' . __( 'Pro Version', $this->domain ) . '</span>' ) :
-                  ( $neverActivated ? sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=' . $this->prefix . '_settings' ) ), esc_html__( 'Activate your license', $this->domain ) ) :
-                  ( $isIssue ? ( '<span style="color: #ff3434;">' . esc_html( $issueLabel ) . '</span>' ) : ( '<span>' . sprintf( __( '<a target="_blank" href="%s">Get the <u>Pro Version</u></a>', $this->domain ), esc_url( $this->pro_url( 'plugins-list' ) ) ) . '</span>' ) ) ),
+              ( '<span style="color: #a75bd6;">' . __( 'Pro Version', 'meow-gallery' ) . '</span>' ) :
+                  ( $neverActivated ? sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=' . $this->prefix . '_settings' ) ), esc_html__( 'Activate your license', 'meow-gallery' ) ) :
+                  ( $isIssue ? ( '<span style="color: #ff3434;">' . esc_html( $issueLabel ) . '</span>' ) : ( '<span>' . sprintf( __( '<a target="_blank" href="%s">Get the <u>Pro Version</u></a>', 'meow-gallery' ), esc_url( $this->pro_url( 'plugins-list' ) ) ) . '</span>' ) ) ),
           ];
         }
         $links = array_merge( $new_links, $links );
@@ -521,7 +521,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
       }
       $html = '<div class="notice notice-warning">';
       $html .= sprintf(
-        __( '<p>You are using the free version of <b>%1$s</b>, but a Pro license was found on this site. The Pro version was probably replaced by the free one during an update. <b>Download Pro again</b> from <a target="_blank" href="%2$s">your account at Meow Apps</a>: your license stays valid. If you prefer to keep the free version, click this button to clear this message.', $this->domain ),
+        __( '<p>You are using the free version of <b>%1$s</b>, but a Pro license was found on this site. The Pro version was probably replaced by the free one during an update. <b>Download Pro again</b> from <a target="_blank" href="%2$s">your account at Meow Apps</a>: your license stays valid. If you prefer to keep the free version, click this button to clear this message.', 'meow-gallery' ),
         $this->nice_name_from_file( $this->mainfile ),
         esc_url( 'https://meowapps.com/account/' )
       );
@@ -529,7 +529,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
                                                                                                                                                   <form method="post" action="">
                                                                                                                                                   <input type="hidden" name="' . $this->prefix . '_reset_sub" value="true"><input type="hidden" name="' . $this->prefix . '_reset_sub_nonce" value="' . esc_attr( wp_create_nonce( $this->prefix . '_reset_sub' ) ) . '">
                                                                                                                                                   <input type="submit" name="submit" id="submit" class="button" value="'
-      . __( 'Remove the license', $this->domain ) . '">
+      . __( 'Remove the license', 'meow-gallery' ) . '">
                                                                                                                                                     </form>
                                                                                                                                                     </p>';
       $html .= '</div>';
@@ -574,8 +574,8 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
         );
         add_submenu_page(
           'meowapps-main-menu',
-          __( 'Dashboard', $this->domain ),
-          __( 'Dashboard', $this->domain ),
+          __( 'Dashboard', 'meow-gallery' ),
+          __( 'Dashboard', 'meow-gallery' ),
           'manage_options',
           'meowapps-main-menu',
           [ $this, 'admin_meow_apps' ]
@@ -651,7 +651,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
     public function meowapps_hide_dashboard_callback() {
       $html = '<input type="checkbox" id="meowapps_hide_meowapps" name="meowapps_hide_meowapps" value="1" ' .
       checked( 1, get_option( 'meowapps_hide_meowapps' ), false ) . '/>';
-      $html .= __( '<label>Hide <b>Meow Apps</b> Menu</label><br /><small>Hide Meow Apps menu and all its components, for a cleaner admin. This option will be reset if a new Meow Apps plugin is installed.<br /><b>Once activated, an option will be added in your General settings to display it again.</b></small>', $this->domain );
+      $html .= __( '<label>Hide <b>Meow Apps</b> Menu</label><br /><small>Hide Meow Apps menu and all its components, for a cleaner admin. This option will be reset if a new Meow Apps plugin is installed.<br /><b>Once activated, an option will be added in your General settings to display it again.</b></small>', 'meow-gallery' );
       echo MeowKit_MGL_Helpers::wp_kses( $html );
     }
 
@@ -716,12 +716,12 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
           $utm = [ 'utm_source' => $folder, 'utm_medium' => 'dashboard-license' ];
           $item_key = strtoupper( $this->prefix ) . '_ITEM_ID';
           if ( $row['license'] === 'inactive' && defined( $item_key ) ) {
-            $row['license_action'] = [ 'label' => __( 'Renew', $this->domain ), 'external' => true,
+            $row['license_action'] = [ 'label' => __( 'Renew', 'meow-gallery' ), 'external' => true,
               'url' => add_query_arg( array_merge( [ 'edd_license_key' => $license['key'], 'download_id' => constant( $item_key ) ], $utm ),
                 'https://meowapps.com/checkout/' ) ];
           }
           else {
-            $row['license_action'] = [ 'label' => __( 'Get a license', $this->domain ), 'external' => true,
+            $row['license_action'] = [ 'label' => __( 'Get a license', 'meow-gallery' ), 'external' => true,
               'url' => add_query_arg( $utm, 'https://meowapps.com/' . $slug . '/' ) ];
           }
         }
@@ -739,7 +739,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
         if ( is_object( $update ) && !empty( $update->new_version ) && version_compare( $row['version'], $update->new_version, '<' ) ) {
           $row['latest'] = (string) $update->new_version;
           $row['behind'] = true;
-          $row['action'] = [ 'label' => __( 'Update', $this->domain ), 'url' => admin_url( 'plugins.php' ), 'external' => false ];
+          $row['action'] = [ 'label' => __( 'Update', 'meow-gallery' ), 'url' => admin_url( 'plugins.php' ), 'external' => false ];
         }
       }
       $extra = apply_filters( $this->prefix . '_meowapps_status', null );
@@ -898,6 +898,9 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
         'cron_disabled' => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
         // Minutes the oldest scheduled task is overdue: a few is normal, hours means cron isn't running.
         'cron_overdue' => $this->cron_overdue_minutes(),
+        // How many tasks are late out of how many, and the oldest one: a single stuck task
+        // (often left by a removed plugin) is not a cron that stopped.
+        'cron_late' => $this->cron_late_tasks(),
         'theme' => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ),
         'locale' => get_locale(),
         'timezone' => wp_timezone_string(),
@@ -907,10 +910,38 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
 
     private function cron_overdue_minutes() {
       $crons = function_exists( '_get_cron_array' ) ? _get_cron_array() : [];
-      if ( !is_array( $crons ) || empty( $crons ) ) {
+      // A timestamp can stay behind with no task in it (a plugin that edits the cron list
+      // itself): WordPress never runs or removes it, so it is not a late task (wp.org, 2026-11-22).
+      $crons = is_array( $crons ) ? array_filter( $crons, function ( $hooks ) {
+        return is_array( $hooks ) && !empty( $hooks );
+      } ) : [];
+      if ( empty( $crons ) ) {
         return 0;
       }
       return max( 0, (int) floor( ( time() - min( array_keys( $crons ) ) ) / 60 ) );
+    }
+
+    private function cron_late_tasks() {
+      $crons = function_exists( '_get_cron_array' ) ? _get_cron_array() : [];
+      $out = [ 'late' => 0, 'total' => 0, 'hook' => '' ];
+      if ( !is_array( $crons ) || empty( $crons ) ) {
+        return $out;
+      }
+      ksort( $crons, SORT_NUMERIC );
+      $limit = time() - HOUR_IN_SECONDS;
+      foreach ( $crons as $time => $hooks ) {
+        if ( !is_array( $hooks ) ) {
+          continue;
+        }
+        $out['total'] += count( $hooks );
+        if ( $time < $limit ) {
+          $out['late'] += count( $hooks );
+          if ( $out['hook'] === '' ) {
+            $out['hook'] = (string) array_key_first( $hooks );
+          }
+        }
+      }
+      return $out;
     }
 
     public function admin_meow_apps() {
@@ -928,7 +959,7 @@ if ( !class_exists( 'MeowKit_MGL_Admin' ) ) {
       }
       return sprintf(
         // translators: %1$s is the version of the interface; %2$s is a file path.
-        __( 'Thanks for using <a href="https://meowapps.com">Meow Apps</a>! This is the Meow Admin %1$s <br /><i>Loaded from %2$s </i>', $this->domain ),
+        __( 'Thanks for using <a href="https://meowapps.com">Meow Apps</a>! This is the Meow Admin %1$s <br /><i>Loaded from %2$s </i>', 'meow-gallery' ),
         MeowKit_MGL_Admin::$version,
         __FILE__
       );

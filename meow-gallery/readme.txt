@@ -5,7 +5,7 @@ Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 5.6.2
+Stable tag: 5.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,19 @@ SEO-friendly with automatic sitemap integration (works with Yoast SEO and others
 You can find more information on [Meow Apps: Meow Gallery](https://meowapps.com/meow-gallery/).
 
 == Changelog ==
+
+= 5.6.3 (2026/11/29) =
+* Add: Photo Engine folders can be inserted as collections in the Gallery block.
+* Update: Folder galleries now also include the images of their sub-folders.
+* Update: The Gallery block now groups all its sources (media, folders, collections) into a single selector.
+* Update: Skeleton loading is out of beta and now reproduces the real layout of each gallery (tiles, masonry, justified, square, cascade, horizontal, carousel), with a soft shimmer based on your theme colors.
+* Fix: Galleries in the block editor no longer look like a plain grid, the gallery styles are now loaded inside the editor frame.
+* Fix: Masonry with infinite scroll no longer reshuffles its columns when a new batch of images arrives.
+* Fix: Fast scrolling no longer stops infinite scroll from loading more images.
+* Fix: Several galleries on the same page, or the lightbox, can no longer load the same batch twice or get stuck.
+* Fix: Post galleries keep their titles on the images loaded by infinite scroll.
+* Fix: The latest_posts source now works on its own.
+* Fix: Alt texts containing the words loop, muted or controls no longer break the gallery images.
 
 = 5.6.2 (2026/11/13) =
 * Fix: Hide unpublished, private and password-protected posts from post galleries.

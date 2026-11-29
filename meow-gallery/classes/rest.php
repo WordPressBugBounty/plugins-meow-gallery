@@ -9,7 +9,8 @@ class Meow_MGL_Rest
 	// an untrusted request: see rest_load_gallery_collection().
 	private static $source_atts = [
 		'collection', 'id', 'ids', 'include', 'tags', 'posts', 'latest_posts', 'attachments',
-		'rml', 'wplr-collection', 'meow',
+		'rml', 'wplr-collection', 'wplr-collections', 'wplr-folder', 'wplr-recursive', 'wplr-thumbnails',
+		'wplr-keyword', 'wplr-keywords', 'wplr-keywords-and', 'meow',
 	];
 
 	public function __construct( $core ) {
@@ -164,8 +165,13 @@ class Meow_MGL_Rest
 		unset( $atts['full'] );
 
 		$is_collection = isset( $atts['collection'] ) && !empty( $atts['collection'] );
+		$wplr_folder_collection = absint( $atts['wplr-folder-collection'] ?? 0 );
+		unset( $atts['wplr-folder-collection'] );
 		if ( $is_collection ) {
 			$html = $this->core->render_collection( $atts['collection'] );
+			$counts = [ 'total' => 0, 'shown' => 0 ];
+		} else if ( $wplr_folder_collection ) {
+			$html = $this->core->render_wplr_folder_collection( $wplr_folder_collection, true );
 			$counts = [ 'total' => 0, 'shown' => 0 ];
 		} else {
 			$this->core->last_preview_counts = [ 'total' => 0, 'shown' => 0 ];
@@ -659,9 +665,13 @@ class Meow_MGL_Rest
 		$layout = trim( $params['layout'] );
 		$size = trim( $params['size'] );
 
+		// A posts gallery (hero) needs each image's post for its title, excerpt and link, on the
+		// images loaded by the infinite scroll as much as on the first ones.
+		$posts_ids = !empty( $atts['posts'] ) && !empty( $atts['hero'] ) ? $this->core->get_posts_by_image( $atts['posts'] ) : [];
+
 		return new WP_REST_Response( [
 			'success' => true,
-			'data' => $this->core->get_gallery_images(  $image_ids, $atts, $layout, $size )
+			'data' => $this->core->get_gallery_images( $image_ids, $atts, $layout, $size, $posts_ids )
 		], 200 );
 	}
 

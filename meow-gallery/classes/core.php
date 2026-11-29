@@ -105,6 +105,14 @@ class Meow_MGL_Core {
 		return $this->collection();
 	}
 
+	// Renders a Photo Engine folder as a collection: each collection under it becomes a gallery.
+	public function render_wplr_folder_collection( $folder_id, $is_preview = false ) {
+		if ( $this->pro_module && $this->pro ) {
+			return $this->pro->collection( array( 'wplr-folder' => absint( $folder_id ), 'wplr-recursive' => 'true' ), $is_preview );
+		}
+		return $this->collection();
+	}
+
 	public function can_access_settings() {
 		return apply_filters( 'mgl_allow_setup', current_user_can( 'manage_options' ) );
 	}
@@ -299,7 +307,8 @@ class Meow_MGL_Core {
 
 			if ( $num_posts > 0 ) {
 				
-				$latest_posts = get_posts( [ 'numberposts' => $num_posts ] );
+				// Only posts with a featured image can be shown, so only those count towards the number.
+				$latest_posts = get_posts( [ 'numberposts' => $num_posts, 'meta_key' => '_thumbnail_id' ] );
 				$latest_posts_ids = array_map( function( $x ) { return $x->ID; }, $latest_posts );
 
 				if ( $has_posts ) {
@@ -309,6 +318,9 @@ class Meow_MGL_Core {
 				else {
 					$atts['posts'] = implode( ',', $latest_posts_ids );
 				}
+				// $has_posts was set before 'posts' got filled here: without this, latest_posts alone
+				// rendered an empty gallery.
+				$has_posts = !empty( $atts['posts'] );
 			}
 
 		}
@@ -322,32 +334,8 @@ class Meow_MGL_Core {
 
 		$posts_ids = [];
 		if ( $has_posts ) {
-			
-			$posts_ids = is_array( $atts['posts'] ) ? $atts['posts'] : explode( ',', $atts['posts'] );
-			$featured_images = [];
-
-			foreach ($posts_ids as $key => $post_id) {
-				// The gallery prints each post's title and excerpt in the page, for every visitor: a draft,
-				// pending or private post this visitor can't read is left out (security report, 2026-11).
-				$post = get_post( $post_id );
-				if ( !$post || ( !is_post_publicly_viewable( $post ) && !current_user_can( 'read_post', $post->ID ) ) ) {
-					unset($posts_ids[$key]);
-					continue;
-				}
-				$image_id = get_post_thumbnail_id($post_id);
-				if ($image_id === false || $image_id == 0) {
-					unset($posts_ids[$key]);
-				} else {
-					$featured_images[] = $image_id;
-				}
-			}
-
-			if ( count( $posts_ids ) !== count( $featured_images ) ) {
-				return "<p class='meow-error'><b>Meow Gallery:</b> The number of featured images and posts id should be the same.</p>";
-			}
-
-			$image_ids = implode(',', $featured_images);
-			$posts_ids = array_values($posts_ids);
+			$posts_ids = $this->get_posts_by_image( $atts['posts'] );
+			$image_ids = implode( ',', array_keys( $posts_ids ) );
 		}
 
 
@@ -550,8 +538,8 @@ class Meow_MGL_Core {
 		// Add skeleton loading placeholder to prevent layout shift
 		$skeleton_loading = $this->get_option( 'skeleton_loading', true );
 		if ( $skeleton_loading ) {
-			$image_count = count( $gallery_images );
-			$html .= $this->skeleton_handler->get_skeleton_html( $layout, $gallery_options, $image_count );
+			// The JS gallery reads the global options under the gallery's own ({...options, ...galleryOptions}).
+			$html .= $this->skeleton_handler->get_skeleton_html( $layout, array_merge( $this->get_all_options(), $gallery_options ), $gallery_images, $atts );
 		}
 		
 		// Use the DOM to generate the images (so that lightboxes can hook into them, and for better SEO)
@@ -932,6 +920,28 @@ class Meow_MGL_Core {
 		return $caption;
 	}
 
+	// Maps each post's featured image ID to the post ID, in the order of the posts. The gallery
+	// prints each post's title and excerpt in the page, for every visitor: a draft, pending or
+	// private post this visitor can't read is left out (security report, 2026-11), and so are
+	// posts without a featured image. Keyed by image so that the infinite scroll (REST, which
+	// rebuilds this from the 'posts' attribute) and any 'mgl_sort' reordering keep each image
+	// with its own post.
+	public function get_posts_by_image( $posts ) {
+		$posts_by_image = [];
+		foreach ( wp_parse_id_list( $posts ) as $post_id ) {
+			$post = get_post( $post_id );
+			if ( !$post || ( !is_post_publicly_viewable( $post ) && !current_user_can( 'read_post', $post->ID ) ) ) {
+				continue;
+			}
+			$image_id = (int) get_post_thumbnail_id( $post_id );
+			if ( $image_id && !isset( $posts_by_image[ $image_id ] ) ) {
+				$posts_by_image[ $image_id ] = $post_id;
+			}
+		}
+		return $posts_by_image;
+	}
+
+	// $posts_ids: image ID => post ID, from get_posts_by_image().
 	function get_gallery_images( array $image_ids, array $atts, string $layout, string $size, array $posts_ids = []) {
 		global $wpdb;
 
@@ -1025,9 +1035,9 @@ class Meow_MGL_Core {
 				'attributes' => $this->get_attributes( $id, $image, $layout ),
 			];
 
-			if( !empty( $posts_ids ) && isset( $atts['hero'] ) && $atts['hero'] ) {
+			if( isset( $posts_ids[ (int)$id ] ) && isset( $atts['hero'] ) && $atts['hero'] ) {
 
-				$post_id = $posts_ids[$index];
+				$post_id = $posts_ids[ (int)$id ];
 				$post = get_post( $post_id );
 
 				$mergedArray['featured_post_id'] = $post_id;
