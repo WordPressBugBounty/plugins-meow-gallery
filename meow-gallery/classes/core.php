@@ -851,8 +851,9 @@ class Meow_MGL_Core {
 		$hasChanges = false;
 
 		foreach ( $plugin_options as $option => $default ) {
-			// The option already exists
-			if ( isset( $options[$option] ) ) {
+			// The option already exists. array_key_exists, not isset: an option saved as null
+			// failed isset() and ran get_option + delete_option on every call (per image, 12-2026).
+			if ( array_key_exists( $option, $options ) ) {
 				continue;
 			}
 			// The option does not exist, so we need to add it.
@@ -1563,7 +1564,7 @@ class Meow_MGL_Core {
 		
 		// Get collections with pagination and sorting
 		$query = $wpdb->prepare(
-			"SELECT * FROM $collections_table WHERE name LIKE %s ORDER BY updated_at $order LIMIT %d, %d",
+			"SELECT * FROM $collections_table WHERE name LIKE %s ORDER BY pref_rank DESC, updated_at $order LIMIT %d, %d",
 			'%' . $wpdb->esc_like( $search ) . '%', $offset, $limit
 		);
 		
@@ -1610,6 +1611,7 @@ class Meow_MGL_Core {
 				'layout' => $collection['layout'],
 				'galleries_ids' => $galleries_ids,
 				'galleries' => $galleries,
+				'rank' => intval( $collection['pref_rank'] ?? 0 ),
 				'updated' => strtotime( $collection['updated_at'] )
 			];
 		}

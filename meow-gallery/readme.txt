@@ -3,9 +3,9 @@ Contributors: TigrouMeow
 Tags: gallery, masonry, image, block, lightroom
 Donate link: https://www.patreon.com/meowapps
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 5.6.3
+Stable tag: 5.6.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,16 @@ SEO-friendly with automatic sitemap integration (works with Yoast SEO and others
 You can find more information on [Meow Apps: Meow Gallery](https://meowapps.com/meow-gallery/).
 
 == Changelog ==
+
+= 5.6.4 (2026/12/12) =
+* Add: New Meow Apps dashboard with plugin status, health and overview screens.
+* Update: Reworked the layout settings with new live previews.
+* Update: Reworked the galleries and collections managers.
+* Fix: Masonry: the column count set in the shortcode is now read as a number.
+* Fix: Gallery settings are no longer re-read for every image when they are empty.
+* 🎵 Discuss with others about Meow Gallery on [the Discord](https://discord.gg/bHDGh38).
+* 🌴 Keep us motivated with [a little review here](https://wordpress.org/support/plugin/meow-gallery/reviews/). Thank you!
+* 🥰 If you want to help us, check our [Patreon](https://www.patreon.com/meowapps). Thank you!
 
 = 5.6.3 (2026/11/29) =
 * Add: Photo Engine folders can be inserted as collections in the Gallery block.

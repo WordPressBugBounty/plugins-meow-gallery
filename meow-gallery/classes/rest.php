@@ -75,6 +75,21 @@ class Meow_MGL_Rest
 			'permission_callback' => array( $this->core, 'can_access_settings' ),
 			'callback' => array( $this, 'rest_update_gallery_rank' ),
 		) );
+		register_rest_route( $this->namespace, '/reorder', array(
+			'methods' => 'POST',
+			'permission_callback' => array( $this->core, 'can_access_settings' ),
+			'callback' => array( $this, 'rest_reorder' ),
+		) );
+		register_rest_route( $this->namespace, '/layout_preview', array(
+			'methods' => 'POST',
+			'permission_callback' => array( $this->core, 'can_access_settings' ),
+			'callback' => array( $this, 'rest_layout_preview' ),
+		) );
+		register_rest_route( $this->namespace, '/usage', array(
+			'methods' => 'POST',
+			'permission_callback' => array( $this->core, 'can_access_features' ),
+			'callback' => array( $this, 'rest_usage' ),
+		) );
 		register_rest_route( $this->namespace, '/rml_folders', array(
 			'methods' => 'GET',
 			'permission_callback' => array( $this->core, 'can_access_settings' ),
@@ -332,6 +347,7 @@ class Meow_MGL_Rest
 			} else {
 				// Insert new record
 				$data['id'] = $id;
+				$data['pref_rank'] = 1 + (int) $wpdb->get_var( "SELECT MAX( pref_rank ) FROM $shortcodes_table" );
 				$wpdb->insert( $shortcodes_table, $data );
 			}
 			
@@ -406,6 +422,7 @@ class Meow_MGL_Rest
 			} else {
 				// Insert new record
 				$data['id'] = $id;
+				$data['pref_rank'] = 1 + (int) $wpdb->get_var( "SELECT MAX( pref_rank ) FROM $collections_table" );
 				$wpdb->insert( $collections_table, $data );
 			}
 			
@@ -545,6 +562,172 @@ class Meow_MGL_Rest
 			);
 			
 			return new WP_REST_Response( ['success' => true, 'message' => 'Gallery rank updated.', 'new_rank' => $new_rank], 200 );
+		} catch ( Exception $e ) {
+			return new WP_REST_Response( ['success' => false, 'message' => $e->getMessage()], 500 );
+		}
+	}
+
+	// Drag & drop in the managers: moves an entry to the place of another one, in the manual order.
+	function rest_reorder( $request ) {
+		try {
+			global $wpdb;
+			$params = $request->get_json_params();
+			$id = (string) ( $params['id'] ?? '' );
+			$target_id = (string) ( $params['target_id'] ?? '' );
+			$is_collection = ( $params['type'] ?? '' ) === 'collection';
+			$table = $wpdb->prefix . ( $is_collection ? 'mgl_collections' : 'mgl_gallery_shortcodes' );
+			Meow_MGL_Migrations::check_db();
+
+			// Same order as the managers display (see get_galleries / get_collections).
+			$ids = $wpdb->get_col( "SELECT id FROM $table ORDER BY pref_rank DESC, updated_at DESC" );
+			$from = array_search( $id, $ids, true );
+			$to = array_search( $target_id, $ids, true );
+			if ( $from === false || $to === false ) {
+				throw new Exception( __( 'This entry does not exist anymore.', MGL_DOMAIN ) );
+			}
+			array_splice( $ids, $from, 1 );
+			array_splice( $ids, $to, 0, [ $id ] );
+
+			// ponytail: rewrites every rank, one query per row; move to fractional ranks if a site
+			// ever holds thousands of galleries. updated_at = updated_at keeps the dates untouched
+			// (the column is ON UPDATE CURRENT_TIMESTAMP).
+			$rank = count( $ids );
+			foreach ( $ids as $one ) {
+				$wpdb->query( $wpdb->prepare(
+					"UPDATE $table SET pref_rank = %d, updated_at = updated_at WHERE id = %s", $rank--, $one
+				) );
+			}
+
+			return new WP_REST_Response( ['success' => true], 200 );
+		} catch ( Exception $e ) {
+			return new WP_REST_Response( ['success' => false, 'message' => $e->getMessage()], 500 );
+		}
+	}
+
+	// The sample images of the layout preview: [ width, height ]. Landscapes and portraits (two in a
+	// row here and there, for the tiles and the cascade), each with its own size: the settings use
+	// that size to number the placeholders.
+	private static $preview_images = [
+		[ 800, 500 ], [ 750, 500 ], [ 500, 750 ], [ 500, 700 ], [ 800, 450 ], [ 700, 500 ],
+		[ 450, 750 ], [ 750, 550 ], [ 900, 500 ], [ 500, 650 ], [ 550, 750 ], [ 650, 500 ],
+	];
+
+	// Live preview of a layout, for the settings: the skeleton of a sample gallery (so, the layout
+	// exactly as the front-end builds it), with the saved options and, on top, the values being
+	// typed (options: only this layout's own, as numbers, booleans or densities). Saves nothing.
+	function rest_layout_preview( $request ) {
+		try {
+			$params = $request->get_json_params();
+			$layout = sanitize_key( $params['layout'] ?? '' );
+			if ( !in_array( $layout, [ 'tiles', 'masonry', 'justified', 'square', 'cascade', 'horizontal', 'carousel', 'map' ], true ) ) {
+				throw new Exception( __( 'This layout has no preview.', MGL_DOMAIN ) );
+			}
+
+			$options = $this->core->get_all_options();
+			foreach ( (array)( $params['options'] ?? [] ) as $key => $value ) {
+				if ( !is_string( $key ) || strpos( $key, $layout . '_' ) !== 0 ) {
+					continue;
+				}
+				if ( is_bool( $value ) || in_array( $value, [ 'low', 'medium', 'high' ], true ) ) {
+					$options[ $key ] = $value;
+				}
+				else if ( is_numeric( $value ) ) {
+					$options[ $key ] = max( 0, min( 2000, (float)$value ) );
+				}
+			}
+			// Same fallbacks as the settings: a device without its own value follows the desktop.
+			foreach ( [ 'tiles_gutter', 'tiles_density', 'justified_density' ] as $key ) {
+				foreach ( [ '_tablet', '_mobile' ] as $device ) {
+					if ( empty( $options[ $key . $device ] ) && !is_numeric( $options[ $key . $device ] ?? null ) ) {
+						$options[ $key . $device ] = $options[ $key ] ?? null;
+					}
+				}
+			}
+			// A handful of images cannot show more columns than that.
+			foreach ( [ 'masonry_columns', 'square_columns' ] as $key ) {
+				$options[ $key ] = max( 1, min( 12, (int)( $options[ $key ] ?? 1 ) ) );
+			}
+			$options['class_id'] = 'mgl-layout-preview';
+			// The layout alone, without the Design Tool. (Infinite Scroll stays as it is set: the
+			// masonry orders its images differently with it.)
+			$options['stylish_enabled'] = false;
+
+			// The cascade is tall (one image, or two portraits, per row): it starts with the two
+			// portraits, so its two kinds of rows show without scrolling.
+			$sizes = self::$preview_images;
+			if ( $layout === 'cascade' ) {
+				$sizes = array_merge( array_slice( $sizes, 2 ), array_slice( $sizes, 0, 2 ) );
+			}
+			$images = array_map( function( $size ) {
+				return [
+					'meta' => [ 'width' => $size[0], 'height' => $size[1] ],
+					'orientation' => $size[0] > $size[1] ? 'o' : 'i',
+				];
+			}, $sizes );
+
+			$skeleton = new Meow_MGL_Skeleton();
+			return new WP_REST_Response( [
+				'success' => true,
+				'html' => $skeleton->get_skeleton_html( $layout, $options, $images ),
+				'images' => $sizes,
+			], 200 );
+		} catch ( Exception $e ) {
+			return new WP_REST_Response( ['success' => false, 'message' => $e->getMessage()], 500 );
+		}
+	}
+
+	// Where a gallery or a collection of the managers is used: the posts (of any type) mentioning its ID
+	// in their content or in their meta (page builders keep their content there), and, for a gallery,
+	// the collections it belongs to.
+	function rest_usage( $request ) {
+		try {
+			global $wpdb;
+			$params = $request->get_json_params();
+			$id = sanitize_text_field( (string) ( $params['id'] ?? '' ) );
+			// The IDs are unique enough (10+ characters) to be looked for as they are, whatever the
+			// shortcode, block or page builder around them.
+			if ( strlen( $id ) < 8 ) {
+				throw new Exception( __( 'This ID cannot be looked for.', MGL_DOMAIN ) );
+			}
+			$like = '%' . $wpdb->esc_like( $id ) . '%';
+			$usage = [];
+
+			// ponytail: two LIKE scans, the one on postmeta is slow on huge sites; fine for a dialog
+			// opened on demand. Widgets and theme options are not looked at.
+			$where = "post_type NOT IN ( 'revision', 'attachment', 'nav_menu_item' ) AND post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )";
+			$post_ids = $wpdb->get_col( $wpdb->prepare(
+				"SELECT ID FROM $wpdb->posts WHERE $where AND post_content LIKE %s
+				UNION SELECT p.ID FROM $wpdb->posts p INNER JOIN $wpdb->postmeta m ON m.post_id = p.ID
+				WHERE $where AND m.meta_value LIKE %s LIMIT 100", $like, $like
+			) );
+			foreach ( $post_ids as $post_id ) {
+				$post = get_post( $post_id );
+				if ( !$post || !current_user_can( 'edit_post', $post->ID ) ) {
+					continue;
+				}
+				$type = get_post_type_object( $post->post_type );
+				$usage[] = [
+					'id' => $post->ID,
+					'title' => get_the_title( $post ),
+					'kind' => $type ? $type->labels->singular_name : $post->post_type,
+					'status' => $post->post_status,
+					'view' => $type && $type->public ? get_permalink( $post ) : null,
+					'edit' => get_edit_post_link( $post->ID, 'raw' ),
+				];
+			}
+
+			if ( ( $params['type'] ?? '' ) !== 'collection' ) {
+				Meow_MGL_Migrations::check_db();
+				$collections = $wpdb->get_results( $wpdb->prepare(
+					"SELECT id, name FROM {$wpdb->prefix}mgl_collections WHERE galleries_ids LIKE %s", $like
+				) );
+				foreach ( $collections as $collection ) {
+					$usage[] = [ 'id' => $collection->id, 'title' => $collection->name, 'kind' => 'Collection',
+						'status' => null, 'view' => null, 'edit' => null ];
+				}
+			}
+
+			return new WP_REST_Response( ['success' => true, 'data' => $usage], 200 );
 		} catch ( Exception $e ) {
 			return new WP_REST_Response( ['success' => false, 'message' => $e->getMessage()], 500 );
 		}

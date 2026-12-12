@@ -1,7 +1,7 @@
 <?php
 
 class Meow_MGL_Migrations {
-    private static $db_version = '2.9';
+    private static $db_version = '3.0';
 
     public function __construct(  ) {
 
@@ -71,6 +71,7 @@ class Meow_MGL_Migrations {
             description text,
             layout varchar( 50 ) NOT NULL,
             galleries_ids longtext NOT NULL,
+            pref_rank int( 11 ) DEFAULT 0,
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
             updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY  ( id )

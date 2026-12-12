@@ -130,6 +130,10 @@ class Meow_MGL_Run {
 				'api_url' => get_rest_url( null, '/meow-gallery/v1/' ),
 				'rest_url' => get_rest_url(),
 				'plugin_url' => MGL_URL,
+				// The galleries' stylesheets, for the layout preview of the settings (rendered in an iframe).
+				'style_urls' => array_map( function( $file ) {
+					return $this->asset_url( $file ) . '?ver=' . $this->asset_version( $file );
+				}, class_exists( 'MeowPro_MGL_Core' ) ? [ 'style.min.css', 'style-pro.min.css' ] : [ 'style.min.css' ] ),
 				'prefix' => MGL_PREFIX,
 				'domain' => MGL_DOMAIN,
 				'is_pro' => class_exists( 'MeowPro_MGL_Core' ),
